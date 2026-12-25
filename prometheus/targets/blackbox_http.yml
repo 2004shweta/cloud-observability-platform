@@ -1,0 +1,10 @@
+# Internal smoke-test targets verified within the observability Docker network.
+# Add your real external HTTPS service URLs here (reloaded automatically every 30s).
+- targets:
+    - "http://grafana:3000/api/health"
+    - "http://prometheus:9090/-/healthy"
+    - "http://loki:3100/ready"
+    - "http://alertmanager:9093/-/healthy"
+  labels:
+    env: "local"
+    probe_scope: "internal"

@@ -1,0 +1,47 @@
+groups:
+  - name: host_alerts
+    rules:
+      - alert: HostDown
+        expr: up{job="node_exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Host down ({{ $labels.instance }})"
+          description: "Node Exporter target {{ $labels.instance }} has been unreachable for more than 2 minutes."
+
+      - alert: HostHighCpuUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage ({{ $labels.instance }})"
+          description: "CPU usage is above 85% (current: {{ printf \"%.1f\" $value }}%) on {{ $labels.instance }}."
+
+      - alert: HostLowMemory
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage ({{ $labels.instance }})"
+          description: "Memory utilization is above 90% (current: {{ printf \"%.1f\" $value }}%) on {{ $labels.instance }}."
+
+      - alert: HostDiskSpaceLow
+        expr: ((1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"})) * 100 > 85) unless on(instance, mountpoint, device, fstype) (node_filesystem_readonly == 1)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space ({{ $labels.instance }} {{ $labels.mountpoint }})"
+          description: "Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is above 85% used (current: {{ printf \"%.1f\" $value }}%)."
+
+      - alert: HostDiskSpaceCritical
+        expr: ((1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"})) * 100 > 95) unless on(instance, mountpoint, device, fstype) (node_filesystem_readonly == 1)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical disk space ({{ $labels.instance }} {{ $labels.mountpoint }})"
+          description: "Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is above 95% used (current: {{ printf \"%.1f\" $value }}%)."

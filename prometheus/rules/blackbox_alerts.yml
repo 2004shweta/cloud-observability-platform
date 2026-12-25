@@ -1,0 +1,38 @@
+groups:
+  - name: blackbox_alerts
+    rules:
+      - alert: ProbeEndpointDown
+        expr: probe_success == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Endpoint probe failed ({{ $labels.instance }})"
+          description: "Blackbox probe {{ $labels.job }} for {{ $labels.instance }} has been failing for more than 2 minutes."
+
+      - alert: ProbeSlowResponse
+        expr: probe_duration_seconds > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow endpoint response ({{ $labels.instance }})"
+          description: "Probe latency for {{ $labels.instance }} has exceeded 2s (current: {{ printf \"%.2f\" $value }}s)."
+
+      - alert: ProbeSslCertExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 21 and probe_ssl_earliest_cert_expiry > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "TLS certificate expiring soon ({{ $labels.instance }})"
+          description: "TLS certificate for {{ $labels.instance }} expires in {{ printf \"%.0f\" $value }} days."
+
+      - alert: ProbeSslCertExpiryCritical
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 7 and probe_ssl_earliest_cert_expiry > 0
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TLS certificate expires within 7 days ({{ $labels.instance }})"
+          description: "TLS certificate for {{ $labels.instance }} expires in {{ printf \"%.0f\" $value }} days."

@@ -1,0 +1,9 @@
+# Internal TCP socket probe targets.
+# Add external host:port endpoints here (reloaded automatically every 30s).
+- targets:
+    - "grafana:3000"
+    - "prometheus:9090"
+    - "loki:3100"
+  labels:
+    env: "local"
+    probe_scope: "internal"

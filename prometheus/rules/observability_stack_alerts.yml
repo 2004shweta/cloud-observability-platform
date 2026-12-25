@@ -1,0 +1,47 @@
+groups:
+  - name: observability_stack_alerts
+    rules:
+      - alert: ObservabilityComponentDown
+        expr: up{job=~"prometheus|alertmanager|loki|alloy|grafana"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Observability component down ({{ $labels.job }})"
+          description: "Component {{ $labels.job }} at {{ $labels.instance }} has been down for more than 2 minutes."
+
+      - alert: PrometheusTargetMissing
+        expr: up{job!~"prometheus|alertmanager|loki|alloy|grafana|node_exporter"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Scrape target unreachable ({{ $labels.job }} / {{ $labels.instance }})"
+          description: "Prometheus has failed to scrape {{ $labels.instance }} (job={{ $labels.job }}) for 5 minutes."
+
+      - alert: PrometheusRuleEvaluationFailures
+        expr: rate(prometheus_rule_evaluation_failures_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus rule evaluation failures"
+          description: "Prometheus is failing to evaluate recording or alerting rules."
+
+      - alert: PrometheusNotificationFailures
+        expr: rate(prometheus_notifications_errors_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus failed to send alerts to Alertmanager"
+          description: "Prometheus is encountering errors sending alert notifications to Alertmanager."
+
+      - alert: AlertmanagerConfigReloadFailed
+        expr: alertmanager_config_last_reload_successful == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Alertmanager config reload failed"
+          description: "Alertmanager failed to reload its configuration file."
